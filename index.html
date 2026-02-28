@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHÂU 🫵</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    height:100vh;
+    overflow:hidden;
+    background: radial-gradient(ellipse at bottom, #0d1b2a 0%, #000 100%);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+/* Canvas nền sao */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:0;
+}
+
+/* Container */
+.container{
+    position:relative;
+    z-index:2;
+    transition:transform 2s ease;
+    width:100%;
+    display:flex;
+    justify-content:center;
+}
+
+/* Ảnh PNG responsive */
+.main-image{
+    width:95vw;              /* gần full màn hình điện thoại */
+    max-width:1000px;        /* giới hạn trên máy tính */
+    border-radius:25px;
+    cursor:pointer;
+    transition:opacity 1s ease, transform 1s ease;
+    filter: drop-shadow(0 0 25px rgba(255,255,255,0.4));
+}
+
+/* Tablet */
+@media(min-width:768px){
+    .main-image{
+        width:75vw;
+    }
+}
+
+/* Desktop */
+@media(min-width:1200px){
+    .main-image{
+        width:60vw;
+    }
+}
+
+/* Đung đưa theo nhạc */
+@keyframes floatMusic {
+    0%   { transform: translateY(0px) rotate(0deg); }
+    25%  { transform: translateY(-6px) rotate(-1.2deg); }
+    50%  { transform: translateY(0px) rotate(0deg); }
+    75%  { transform: translateY(-6px) rotate(1.2deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
+}
+
+.music-active{
+    animation: floatMusic 3s ease-in-out infinite;
+}
+
+/* Glow */
+.glow{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:120%;
+    height:120%;
+    border-radius:50%;
+    background:radial-gradient(circle,
+        rgba(255,255,255,0.7) 0%,
+        rgba(255,200,200,0.4) 30%,
+        rgba(255,150,200,0.2) 50%,
+        transparent 75%);
+    filter:blur(70px);
+    opacity:0;
+    transition:opacity 2s ease;
+    z-index:-1;
+}
+
+.active .glow{
+    opacity:1;
+}
+
+.fade-out{
+    opacity:0;
+    transform:scale(0.95);
+}
+
+.fade-in{
+    opacity:1;
+    transform:scale(1);
+}
+
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="container" id="container">
+    <div class="glow"></div>
+    <img src="1.png" id="mainImage" class="main-image">
+</div>
+
+<audio id="music" src="1.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stars = [];
+let starCount = 120;
+let twinkle = false;
+
+function createStars(count){
+    stars = [];
+    for(let i=0;i<count;i++){
+        stars.push({
+            x: Math.random()*canvas.width,
+            y: Math.random()*canvas.height,
+            radius: Math.random()*1.5,
+            alpha: Math.random(),
+            speed: (Math.random()*0.02)+0.005
+        });
+    }
+}
+
+function drawStars(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    stars.forEach(star=>{
+        if(twinkle){
+            star.alpha += star.speed;
+            if(star.alpha<=0 || star.alpha>=1) star.speed *= -1;
+        }
+
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI*2);
+        ctx.fillStyle = "rgba(255,255,255,"+star.alpha+")";
+        ctx.fill();
+    });
+
+    requestAnimationFrame(drawStars);
+}
+
+createStars(starCount);
+drawStars();
+
+const image = document.getElementById("mainImage");
+const music = document.getElementById("music");
+const container = document.getElementById("container");
+
+let clicked = false;
+
+image.addEventListener("click", ()=>{
+    if(clicked) return;
+    clicked = true;
+
+    image.classList.add("fade-out");
+
+    setTimeout(()=>{
+        image.src = "2.png";
+        image.classList.remove("fade-out");
+        image.classList.add("fade-in");
+        image.classList.add("music-active");
+
+        container.classList.add("active");
+
+        starCount = 300;
+        createStars(starCount);
+        twinkle = true;
+
+        music.volume = 0;
+        music.play();
+
+        let fadeAudio = setInterval(()=>{
+            if(music.volume < 1){
+                music.volume += 0.02;
+            }else{
+                clearInterval(fadeAudio);
+            }
+        },100);
+
+    },800);
+});
+
+window.addEventListener("resize",()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    createStars(starCount);
+});
+</script>
+
+</body>
+</html>
